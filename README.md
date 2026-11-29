@@ -188,7 +188,7 @@ With `collapse(2)` the number of parallel tasks is ⌈N/B⌉²:
 2. B ≤ 16 is clearly worse than B = 32 in both the serial and the parallel case.
 3. In the serial case at N = 1024, no tested B significantly beats plain IKJ.
 
-**Most uncertain**
+**Uncertain results**
 
 1. The bump between B = 64 and 448 in the serial case. Planned test: padding the leading dimension (N + 8) and DTLB/L1 counters with `perf stat`.
 2. The exact position of the parallel minimum (128 vs 256). Planned test: at least 30 repetitions with IQR and boxplots.
