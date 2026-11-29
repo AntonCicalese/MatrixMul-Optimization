@@ -17,7 +17,7 @@ Goal: understand **why** some versions are faster than others, not just measure 
 
 ## Implementations
 
-Matrices are flat arrays of `double` allocated with `malloc` and filled with `rand() % 10` (`srand(42)`). Because the values are small integers, **all variants must produce exactly the same checksum**: this is the first correctness check.
+Matrices are flat arrays of `double` allocated with `malloc` and filled with `rand() % 10` (`srand(42)`).
 
 | Index | Function | Description |
 |---|---|---|
@@ -33,11 +33,11 @@ In the tiling, the inner loop bounds use `min(ii + B, N)` (and the equivalents),
 ## Build and usage
 
 ```bash
-gcc -std=c11 -O2 -Wall -Wextra -fopenmp -o matrixMul matrixMul.c
+gcc -O2 -Wall -Wextra -fopenmp -o matmulopt matmulopt.c
 ```
 
 ```bash
-./matrixMul -n 1024 -f 3 -b 64 --csv
+./matrixMul -n 1024 -f 3 -b 64
 ./matrixMul -n 2048 -f 3 -b 256 -p -t 12 -v
 ```
 
@@ -51,11 +51,11 @@ gcc -std=c11 -O2 -Wall -Wextra -fopenmp -o matrixMul matrixMul.c
 | `-v` | Verbose output |
 | `--help` | Help |
 
-CSV output: `n,function,parallel,threads,block,time,checksum`. The time is measured with `omp_get_wtime()` around the multiplication only (it excludes allocation, initialization and the checksum).
+CSV output: `n,function,parallel,threads,block,time,checksum`. The time is measured with `omp_get_wtime()` around the multiplication only.
 
 ## Benchmark framework
 
-`bench.py` reads a TOML file describing the experiments, runs them, and writes `results/<name>.csv`.
+`bench.py` reads a TOML file describing the benchmarks, runs them, and writes `results/<name>.csv`.
 
 Requirements: Python 3.11+ (for `tomllib`). For the plots: `pandas` and `matplotlib`.
 
@@ -68,7 +68,7 @@ matSize = [1024]
 threads = [1]
 blockSize = [64]
 parallel = 0
-reps = 7
+reps = 8
 
 [warmup]
 seconds = 90
@@ -116,12 +116,12 @@ How it works:
 
 - Multiple repetitions per point, with shuffled run order.
 - Aggregation: median.
-- Warm-up: 60 s, 24 threads, parallel, N=4096 before each sweep.
+- Warm-up: 60 s, 24 threads, parallel, N=4096 before each benchmark.
 - Every comparison shown in a plot comes from the **same file and the same session**.
 
-## Results
+## Results analysis
 
-> Values are read from the plots with an uncertainty of about ±0.005 s. Without error bars, **differences below roughly 5% are not interpreted**. Observations are split into three levels: *measured*, *explanation supported by the numbers*, and *unverified hypothesis*.
+> Values are read from the plots with an uncertainty of about ±0.005 s. Without error bars, **differences below roughly 5% are not interpreted**.
 
 ![Time vs block size, serial](plots/blocks_serial.png)
 *Function 3, serial, N = 1024.*
@@ -136,11 +136,11 @@ How it works:
 - B = 8 is the worst point (≈ 0.62 s). At B = 16 the time drops to ≈ 0.45 s and reaches a low zone at B = 32-48 (≈ 0.40 s).
 - The absolute minimum is B = 1024 (≈ 0.38 s). With N = 1024, B = 1024 means **a single tile**, i.e. it is identical to IKJ without tiling.
 - At this N, no tested block size significantly beats plain IKJ: 32-48 and 512 differ by less than the noise.
-- ≈ 5 GFLOPS, a plausible value for scalar code with `-O2`.
+- ≈ 5 GFLOPS, a plausible value for serial code with `-O2`.
 
-**Supported explanation**
+**Observations**
 
-- Very small blocks (8, 16) are slow because the inner `j` loop has few iterations: loop overhead dominates and there is little useful work per iteration.
+- Very small blocks (8, 16) are slow because the inner loops have few iterations: loop overhead dominates and there is little useful work per iteration.
 
 **Unverified hypotheses**
 
@@ -178,11 +178,7 @@ With `collapse(2)` the number of parallel tasks is ⌈N/B⌉²:
 **Unverified hypotheses**
 
 - Small blocks may also suffer from shared memory traffic or false sharing on C.
-- SMT (two threads per core share L1/L2), the split into 4 CCXs, and thread pinning affect scaling, but they have not been isolated.
-
-### Serial vs parallel
-
-N and the thread count differ, so **times are not compared**, only the shapes. The left side (B ≤ 16 penalized) is common to both; the right side is harmless in the serial case and strongly penalizing in the parallel case.
+- Influence of SMT (two threads per core share L1/L2), thread placement across the 4 CCXs, and effect of thread pinning.
 
 ### Summary
 
