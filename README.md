@@ -11,7 +11,7 @@ Goal: understand **why** some versions are faster than others, not just measure 
 - [Benchmark framework](#benchmark-framework)
 - [Hardware and measurement environment](#hardware-and-measurement-environment)
 - [Methodology](#methodology)
-- [Results](#results)
+- [Results analysis](#results-analysis)
 - [Limitations and future work](#limitations-and-future-work)
 - [Repository layout](#repository-layout)
 
@@ -37,8 +37,8 @@ gcc -O2 -Wall -Wextra -fopenmp -o matmulopt matmulopt.c
 ```
 
 ```bash
-./matrixMul -n 1024 -f 3 -b 64
-./matrixMul -n 2048 -f 3 -b 256 -p -t 12 -v
+./matmulopt -n 1024 -f 3 -b 64
+./matmulopt -n 2048 -f 3 -b 256 -p -t 12 -v
 ```
 
 | Option | Meaning |
@@ -206,11 +206,10 @@ With `collapse(2)` the number of parallel tasks is ⌈N/B⌉²:
 
 ```
 MatrixMul-Optimization/
-├── matrixMul.c        # implementations and CLI
+├── matmulopt.c        # implementations and CLI
 ├── bench.py           # benchmark driver (reads TOML configs)
 ├── plot.py            # plots from results/*.csv
 ├── configs/           # experiment definitions (.toml)
 ├── results/           # CSV measurements
-├── plots/             # plot images
-└── requirements.txt   # pandas, matplotlib
+└── plots/             # plot images
 ```
