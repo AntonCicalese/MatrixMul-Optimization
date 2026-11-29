@@ -2,13 +2,26 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import sys
 
+functionIdx = 3
+parallel = 0
+files = []
 dataFrames = []
-for i in range(1, len(sys.argv)):
-	fData = pd.read_csv(sys.argv[i])
-	fData = fData[(fData["functionIdx"] == 3) & (fData["parallel"] == 0)]
+if "-f" in sys.argv:
+	i = sys.argv.index("-f")
+	functionIdx = int(sys.argv[i+1])
+if "-p" in sys.argv:
+	parallel = 1 
+for i in range(1, len(sys.argv)): # Argument Read
+	if(".csv" in sys.argv[i]):
+		files.append(sys.argv[i])
+            
+print(files)
+for i in range(0, len(files)):
+	fData = pd.read_csv(files[i])
+	fData = fData[(fData["functionIdx"] == functionIdx) & (fData["parallel"] == parallel)]
 	fData = fData.groupby(["blockSize"]).median()
 	dataFrames.append(fData)
-    
+
 plt.style.use("dark_background")
 for df in dataFrames:
 	print("---")
